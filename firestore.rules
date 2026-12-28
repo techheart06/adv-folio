@@ -1,0 +1,320 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isShortHexOrColor(val, maxLen) {
+      return val is string && val.size() >= 4 && val.size() <= maxLen;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'activeThemeId', 'timezone', 'phoneChannel',
+          'phoneNumber', 'browserPushEnabled', 'quietHoursStart',
+          'quietHoursEnd', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'activeThemeId', 'timezone', 'phoneChannel',
+          'phoneNumber', 'browserPushEnabled', 'quietHoursStart',
+          'quietHoursEnd', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.activeThemeId) &&
+        data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 64 &&
+        data.phoneChannel in ['none', 'whatsapp', 'sms', 'both'] &&
+        data.phoneNumber is string && data.phoneNumber.size() <= 32 &&
+        data.browserPushEnabled is bool &&
+        data.quietHoursStart is string && data.quietHoursStart.size() <= 8 &&
+        data.quietHoursEnd is string && data.quietHoursEnd.size() <= 8 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFolder(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'color', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'name', 'color', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        isShortHexOrColor(data.color, 16) &&
+        data.sortOrder is number &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNote(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'folderId', 'title', 'content', 'category',
+          'tags', 'isPinned', 'checklist', 'roadmap', 'summary',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'folderId', 'title', 'content', 'category',
+          'tags', 'isPinned', 'checklist', 'roadmap', 'summary',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.folderId is string && data.folderId.size() <= 128 &&
+        (data.folderId == '' || isValidId(data.folderId)) &&
+        data.title is string && data.title.size() <= 200 &&
+        data.content is string && data.content.size() <= 100000 &&
+        data.category is string && data.category.size() <= 60 &&
+        data.tags is list && data.tags.size() <= 10 &&
+        (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 40)) &&
+        data.isPinned is bool &&
+        data.checklist is list && data.checklist.size() <= 60 &&
+        (data.checklist.size() == 0 || data.checklist[0] is map) &&
+        data.roadmap is list && data.roadmap.size() <= 20 &&
+        (data.roadmap.size() == 0 || data.roadmap[0] is map) &&
+        data.summary is string && data.summary.size() <= 2000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAttachment(data, userId, noteId) {
+      return data.keys().hasAll([
+          'ownerId', 'noteId', 'name', 'mimeType',
+          'sizeBytes', 'extractedText', 'hasLocalBlob', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'noteId', 'name', 'mimeType',
+          'sizeBytes', 'extractedText', 'hasLocalBlob', 'createdAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.noteId == noteId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+        data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 100 &&
+        data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 25000000 &&
+        data.extractedText is string && data.extractedText.size() <= 40000 &&
+        data.hasLocalBlob is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidReminder(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'noteId', 'noteTitle', 'title', 'dueAt',
+          'timezone', 'recurrence', 'priority', 'channel',
+          'status', 'notifiedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'noteId', 'noteTitle', 'title', 'dueAt',
+          'timezone', 'recurrence', 'priority', 'channel',
+          'status', 'notifiedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.noteId is string && data.noteId.size() <= 128 &&
+        (data.noteId == '' || isValidId(data.noteId)) &&
+        data.noteTitle is string && data.noteTitle.size() <= 200 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.dueAt is string && data.dueAt.size() >= 1 && data.dueAt.size() <= 40 &&
+        data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 64 &&
+        data.recurrence in ['none', 'daily', 'weekly', 'monthly'] &&
+        data.priority in ['low', 'medium', 'high'] &&
+        data.channel in ['in_app', 'browser', 'whatsapp', 'sms'] &&
+        data.status in ['pending', 'snoozed', 'completed'] &&
+        data.notifiedAt is string && data.notifiedAt.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomTheme(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'description', 'mode', 'deskBg',
+          'paperBg', 'surfaceBg', 'surfaceHover', 'borderCol',
+          'ink', 'inkMuted', 'accent', 'accentInk', 'rulePattern',
+          'ruleColor', 'fontStyle', 'textureKey', 'textureOpacity',
+          'crinkleIntensity', 'paperScale', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'description', 'mode', 'deskBg',
+          'paperBg', 'surfaceBg', 'surfaceHover', 'borderCol',
+          'ink', 'inkMuted', 'accent', 'accentInk', 'rulePattern',
+          'ruleColor', 'fontStyle', 'textureKey', 'textureOpacity',
+          'crinkleIntensity', 'paperScale', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.description is string && data.description.size() <= 160 &&
+        data.mode in ['light', 'dark'] &&
+        isShortHexOrColor(data.deskBg, 20) &&
+        isShortHexOrColor(data.paperBg, 20) &&
+        isShortHexOrColor(data.surfaceBg, 20) &&
+        isShortHexOrColor(data.surfaceHover, 20) &&
+        isShortHexOrColor(data.borderCol, 30) &&
+        isShortHexOrColor(data.ink, 20) &&
+        isShortHexOrColor(data.inkMuted, 20) &&
+        isShortHexOrColor(data.accent, 20) &&
+        isShortHexOrColor(data.accentInk, 20) &&
+        data.rulePattern in ['none', 'lined', 'dot-grid', 'graph', 'legal'] &&
+        isShortHexOrColor(data.ruleColor, 40) &&
+        data.fontStyle in ['editorial', 'clean', 'typewriter'] &&
+        data.textureKey is string && data.textureKey.size() >= 1 && data.textureKey.size() <= 40 &&
+        data.textureOpacity is number && data.textureOpacity >= 0 && data.textureOpacity <= 1 &&
+        data.crinkleIntensity is number && data.crinkleIntensity >= 0 && data.crinkleIntensity <= 1 &&
+        data.paperScale is number && data.paperScale >= 1 && data.paperScale <= 1.8 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/private/preferences {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidPreferences(incoming(), userId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+        isValidPreferences(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'activeThemeId', 'timezone', 'phoneChannel', 'phoneNumber',
+          'browserPushEnabled', 'quietHoursStart', 'quietHoursEnd', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/folders/{folderId} {
+      allow get: if isOwner(userId) && isValidId(folderId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId) &&
+        isValidId(folderId) &&
+        isValidFolder(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+        isValidId(folderId) &&
+        isValidFolder(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'sortOrder', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(folderId);
+    }
+
+    match /users/{userId}/notes/{noteId} {
+      allow get: if isOwner(userId) && isValidId(noteId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId) &&
+        isValidId(noteId) &&
+        isValidNote(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+        isValidId(noteId) &&
+        isValidNote(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'content', 'folderId', 'category', 'tags', 'isPinned', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'checklist', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'roadmap', 'summary', 'category', 'tags', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'content', 'folderId', 'category', 'tags', 'isPinned',
+            'checklist', 'roadmap', 'summary', 'updatedAt'
+          ])
+        );
+      allow delete: if isOwner(userId) && isValidId(noteId);
+
+      match /attachments/{attachmentId} {
+        allow get: if isOwner(userId) && isValidId(noteId) && isValidId(attachmentId);
+        allow list: if isOwner(userId) && isValidId(noteId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(noteId) &&
+          isValidId(attachmentId) &&
+          isValidAttachment(incoming(), userId, noteId) &&
+          incoming().createdAt == request.time &&
+          get(/databases/$(database)/documents/users/$(userId)/notes/$(noteId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isOwner(userId) &&
+          isValidId(noteId) &&
+          isValidId(attachmentId) &&
+          get(/databases/$(database)/documents/users/$(userId)/notes/$(noteId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    match /users/{userId}/reminders/{reminderId} {
+      allow get: if isOwner(userId) && isValidId(reminderId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId) &&
+        isValidId(reminderId) &&
+        isValidReminder(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+        isValidId(reminderId) &&
+        isValidReminder(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        existing().status != 'completed' &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'dueAt', 'notifiedAt', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'dueAt', 'timezone', 'recurrence', 'priority', 'channel', 'noteId', 'noteTitle', 'updatedAt'
+          ])
+        );
+      allow delete: if isOwner(userId) && isValidId(reminderId);
+    }
+
+    match /users/{userId}/themes/{themeId} {
+      allow get: if isOwner(userId) && isValidId(themeId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId) &&
+        isValidId(themeId) &&
+        isValidCustomTheme(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+        isValidId(themeId) &&
+        isValidCustomTheme(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'description', 'mode', 'deskBg', 'paperBg', 'surfaceBg',
+          'surfaceHover', 'borderCol', 'ink', 'inkMuted', 'accent', 'accentInk',
+          'rulePattern', 'ruleColor', 'fontStyle', 'textureKey', 'textureOpacity',
+          'crinkleIntensity', 'paperScale', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(themeId);
+    }
+  }
+}

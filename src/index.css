@@ -1,0 +1,175 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --desk-bg: #d9cfa9;
+  --paper-bg: #f3e6c2;
+  --surface-bg: #ede1bc;
+  --surface-hover: #e5d5a8;
+  --border-col: rgba(66, 48, 24, 0.16);
+  --ink: #2b2116;
+  --ink-muted: #65533c;
+  --accent: #824d14;
+  --accent-ink: #fdf9f0;
+  --rule-color: rgba(112, 86, 52, 0.18);
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --active-font-heading: 'Fraunces', Georgia, serif;
+  --active-font-body: 'DM Sans', system-ui, sans-serif;
+  --crinkle-intensity: 0.45;
+  --paper-shadow: 0 2px 6px rgba(34, 24, 12, 0.10), 0 18px 42px rgba(34, 24, 12, 0.16);
+}
+
+html.dark {
+  --paper-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), 0 20px 50px rgba(0, 0, 0, 0.5);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: var(--desk-bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile Paper Surface Rule Patterns */
+.paper-rule-none {
+  background-image: none;
+}
+
+.paper-rule-lined {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 31px,
+    var(--rule-color) 31px,
+    var(--rule-color) 32px
+  );
+  background-position: 0 12px;
+}
+
+.paper-rule-legal {
+  background-image:
+    linear-gradient(
+      to right,
+      transparent 52px,
+      rgba(176, 62, 58, 0.36) 52px,
+      rgba(176, 62, 58, 0.36) 53px,
+      transparent 53px,
+      transparent 56px,
+      rgba(176, 62, 58, 0.24) 56px,
+      rgba(176, 62, 58, 0.24) 57px,
+      transparent 57px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent,
+      transparent 31px,
+      var(--rule-color) 31px,
+      var(--rule-color) 32px
+    );
+  background-position: 0 12px;
+}
+
+.paper-rule-dot-grid {
+  background-image: radial-gradient(circle, var(--rule-color) 1.15px, transparent 1.15px);
+  background-size: 24px 24px;
+  background-position: 10px 10px;
+}
+
+.paper-rule-graph {
+  background-image:
+    linear-gradient(to right, var(--rule-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--rule-color) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Subtle vintage crinkle/edge aging vignette */
+.paper-vignette {
+  background:
+    radial-gradient(ellipse at center, transparent 58%, rgba(84, 58, 22, calc(var(--crinkle-intensity) * 0.28)) 100%),
+    linear-gradient(
+      to right,
+      rgba(72, 48, 18, calc(var(--crinkle-intensity) * 0.14)) 0%,
+      transparent 3.5%,
+      transparent 96.5%,
+      rgba(72, 48, 18, calc(var(--crinkle-intensity) * 0.16)) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(72, 48, 18, calc(var(--crinkle-intensity) * 0.11)) 0%,
+      transparent 2.5%,
+      transparent 96%,
+      rgba(72, 48, 18, calc(var(--crinkle-intensity) * 0.16)) 100%
+    );
+}
+
+html.dark .paper-vignette {
+  background:
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, calc(var(--crinkle-intensity) * 0.42)) 100%),
+    linear-gradient(
+      to right,
+      rgba(0, 0, 0, calc(var(--crinkle-intensity) * 0.22)) 0%,
+      transparent 4%,
+      transparent 96%,
+      rgba(0, 0, 0, calc(var(--crinkle-intensity) * 0.22)) 100%
+    );
+}
+
+/* Clean custom scrollbars matched to theme */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-col);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-muted);
+}
+
+/* Accessible focus outlines */
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Subtle paper transition */
+.paper-sheet-transition {
+  transition:
+    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
